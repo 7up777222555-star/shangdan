@@ -1,5 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#eaf5fe"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="工作子子">
 <link rel="apple-touch-icon" href="icon.png"><title>工作子子</title>
 <style>
@@ -42,6 +43,11 @@ main>.g{background:linear-gradient(170deg,#cfe8fd,#f4faff 40%,#fff);border-radiu
 .g .day{border-radius:12px;transition:background .25s,box-shadow .25s,transform .15s}.g .day:active{transform:scale(.94)}
 .g .day.sel{background:#fff;outline:0;box-shadow:0 0 0 2px #6fb4ee,0 4px 12px #2472b533}.day.today{text-decoration:none;background:linear-gradient(#d3eafd,#eef7fe)}
 .mini{background:linear-gradient(165deg,#d9edfd,#fff 45%);border-radius:14px;box-shadow:0 3px 10px #2472b514}
+html{background:var(--bg)}*{touch-action:pan-x pan-y}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) * 1.45);background:linear-gradient(#4f9fe0 0,#8cc4f0 62%,#eaf5fe00);pointer-events:none;z-index:5}
+.acts label.btn{font-size:16px}
+.acts button,.acts label.btn{display:flex;align-items:center;justify-content:center;min-height:46px;line-height:1.5;text-align:center}
+.bk>*{flex:1}
 </style></head><body><main id="app">正在读取…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
 const S=['待收样品','待拍摄','待审稿/修改','待发布','待收款','已完成'],C=['#8a6fd1','#2f7fd1','#d9822b','#d1508f','#c2a100','#3a9d5d'];
@@ -105,7 +111,7 @@ return `<div class="stats"><div>${m?'当月':'累计'}已收<b>${yuan(sum(got))}
 <h2>商单 ${list.length}</h2>${list.map(d=>dealRow(d)).join('')||'<p class="sub">没有符合的商单</p>'}
 <h2>收款明细</h2>${got.map(d=>line(d,'已收，'+d.paid)).join('')+wait.map(d=>line(d,d.dates[4]?'待收，预计 '+d.dates[4]:'待收，未定日期')).join('')||'<p class="sub">暂无</p>'}
 `}
-const deals=()=>`<h1>搜索</h1><input id="q" placeholder="搜索品牌" value="${esc(q)}"><div class="acts">${brandsAll().map((b,i)=>`<button class="${b===q?'main':''}" data-a="pick:${i}">${esc(b)}</button>`).join('')}</div><label>商单进度<select id="filter"><option value="">全部</option>${S.map((s,i)=>`<option value="${i}" ${filter===String(i)?'selected':''}>${s}</option>`).join('')}</select></label><label>收款月份（不选为全部）<input type="month" id="money" value="${money||''}"></label><div class="acts"><button class="main" data-a="deal:">新增商单</button></div><div id="list">${brandBody()}</div><h2>数据备份</h2><p class="sub">记录只存在这台手机里，请定期备份。</p><div class="acts"><button data-a="export">生成备份</button><label class="btn" style="margin:0;color:inherit">恢复备份<input type="file" id="imp" accept=".json,application/json" hidden></label></div>`;
+const deals=()=>`<h1>搜索</h1><input id="q" placeholder="搜索品牌" value="${esc(q)}"><div class="acts">${brandsAll().map((b,i)=>`<button class="${b===q?'main':''}" data-a="pick:${i}">${esc(b)}</button>`).join('')}</div><label>商单进度<select id="filter"><option value="">全部</option>${S.map((s,i)=>`<option value="${i}" ${filter===String(i)?'selected':''}>${s}</option>`).join('')}</select></label><label>收款月份（不选为全部）<input type="month" id="money" value="${money||''}"></label><div class="acts"><button class="main" data-a="deal:">新增商单</button></div><div id="list">${brandBody()}</div><h2>数据备份</h2><p class="sub">记录只存在这台手机里，请定期备份。</p><div class="acts bk"><button data-a="export">生成备份</button><label class="btn" style="margin:0;color:inherit">恢复备份<input type="file" id="imp" accept=".json,application/json" hidden></label></div>`;
 
 function render(){$('#app').innerHTML=[home,calendar,deals][tab]()+(tab===1?'<div class="acts"><button data-a="album:">📷 全部照片</button></div>':'');const n=$('#nav');if(!n.children.length)n.innerHTML=TABS.map((x,i)=>`<button data-a="tab:${i}"><span>${ICONS[i]}</span>${x}</button>`).join('');
 [...n.children].forEach((b,i)=>b.className=i===tab?'cur':'');n.style.setProperty('--i',tab);
@@ -147,6 +153,7 @@ for(const p of j.photos)p.blob=await(await fetch(p.blob)).blob();
 if(!confirm('恢复会替换手机里现有的全部记录，继续吗？'))return;
 const t=db.transaction(Object.keys(D),'readwrite');for(const k in D){const s=t.objectStore(k);s.clear();j[k].forEach(o=>s.put(o))}await end(t);urls={};await load();render();alert('恢复完成')}catch(e){alert('恢复失败，请确认选的是本应用的备份文件')}}
 
+['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const [a,v,w]=el.dataset.a.split(':');
 if(a==='tab'){tab=+v;if(tab===1){const t=new Date();year=t.getFullYear();month=t.getMonth();day=now()}if(tab===2)filter='';render();scrollTo(0,0)}
 else if(a==='pick'){const b=brandsAll()[+v];q=q===b?'':b;render()}
