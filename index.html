@@ -48,6 +48,15 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe
 .acts label.btn{font-size:16px}
 .acts button,.acts label.btn{display:flex;align-items:center;justify-content:center;min-height:46px;line-height:1.5;text-align:center}
 .bk>*{flex:1}
+html,body{height:100%;overflow:hidden}
+body{position:fixed;inset:0;height:auto;padding:0;display:flex;flex-direction:column}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 12px) 14px 20px}
+nav{position:relative;flex:none}
+body:has(dialog[open]) main{overflow:hidden}dialog{overscroll-behavior:contain}
+.x{position:sticky;top:0;float:right;width:40px;height:40px;border-radius:50%;padding:0;font-size:24px;line-height:36px;z-index:2}
+.row.ck{position:relative;padding-right:56px}.row.done{filter:grayscale(1);opacity:.55}.tick{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:24px;padding:10px}
+.tick i{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border:2px solid var(--c,var(--key));border-radius:7px;font:700 16px/1 sans-serif;font-style:normal}.done .tick i{background:var(--c,var(--key));color:#fff}
+.step{display:flex;gap:3px}.step button{flex:1;min-width:0;padding:8px 0;border:0;background:none;font-size:11px}.step i{display:block;height:12px;border-radius:4px;background:var(--line);margin-bottom:4px}.step .on i{background:var(--c)}
 </style></head><body><main id="app">正在读取…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
 const S=['待收样品','待拍摄','待审稿/修改','待发布','待收款','已完成'],C=['#8a6fd1','#2f7fd1','#d9822b','#d1508f','#c2a100','#3a9d5d'];
@@ -64,32 +73,40 @@ async function save(k,o,del){try{const t=db.transaction(k,'readwrite');del?t.obj
 
 const bar=s=>`<div class="bar" style="--c:${C[s]}">${S.map((_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
 const dealRow=(d,extra='')=>`<div class="row" style="--c:${C[d.stage]}" data-a="deal:${d.id}"><b>${esc(d.brand)||'未填品牌'}</b> ${yuan(d.amount)}<small>${when(d)}</small><small>${extra||S[d.stage]}${d.note?'，'+esc(d.note):''}</small>${bar(d.stage)}</div>`;
-const todoRow=t=>`<div class="row ${t.done?'done':''}" data-a="todo:${t.id}"><b>${esc(t.brand)||'待办'}</b> ${t.amount?yuan(t.amount):''}<small>${t.date}，${esc(t.note)}${t.done?'（已完成）':''}</small></div>`;
+const todoRow=t=>`<div class="row ${t.done?'done':''}" style="--c:#d93a34" data-a="todo:${t.id}"><b>${esc(t.brand)||'待办'}</b> ${t.amount?yuan(t.amount):''}<small>${t.date}，${esc(t.note)}${t.done?'（已完成）':''}</small></div>`;
 function events(date){return D.deals.flatMap(d=>Object.entries(d.dates).filter(e=>e[0]!=='2'&&e[1]===date).map(e=>({d,s:+e[0]})))}
 const has=date=>events(date).length||D.todos.some(t=>t.date===date)||D.photos.some(p=>p.date===date);
 const pics=a=>a.length?`<div class="pics">${a.map(p=>`<img src="${url(p)}" data-a="photo:${p.id}" alt="照片">`).join('')}</div>`:'<p class="sub">还没有照片</p>';
 const addPics=(deal='',date='',brand='')=>`<div class="acts">${[['拍照','capture="environment"'],['从相册导入','multiple']].map(x=>`<label class="btn" style="margin:0;color:inherit">${x[0]}<input type="file" accept="image/*" ${x[1]} data-deal="${deal}" data-date="${date}" data-brand="${esc(brand)}" hidden></label>`).join('')}</div>`;
 
 const QUOTES='慢慢来，也是在前进 🐢|灵感正在路上 💡|先完成，再完美 ✅|今天宜开心、宜收款 💰|一件一件来，都能搞定 💪|好作品值得多等一会儿 🎬|记得喝水，别太拼 🥤|你的努力会被看见 👀|保持热爱，继续发光 🌟|今天的光线适合拍照 📸|小小进步也算数 🌱|忙完奖励自己一下 🍰|稳稳的，很安心 ☁️|好运正在派送中 📦|相信自己的审美 🎨|累了就歇一歇 🛋️|愿回复都很爽快 💌|愿稿件一次就过 🙌|今天也要好好吃饭 🍚|你比昨天更熟练了 🚀|心情放晴，灵感自来 🌤️|把喜欢的事做好 💙|别急，花会开的 🌸|清单划掉一项就很棒 📝|温柔而坚定地向前 🕊️|今天也值得期待 🎈|收工记得早点睡 🌙'.split('|');
-const quoteNow=()=>pick5(now())[Math.floor(Date.now()/6e5)%5];
+const quoteNow=()=>pick5(now())[Math.floor(Date.now()/6e4)%5];
 const pick5=t=>{let h=[...t].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);const a=[...QUOTES];return Array.from({length:5},()=>{h=(Math.imul(h,1664525)+1013904223)>>>0;return a.splice(Math.floor(h/4294967296*a.length),1)[0]})};
-setInterval(()=>{const el=$('#quote'),x=quoteNow();if(!el||el.textContent===x)return;el.textContent=x;el.classList.remove('fade');el.offsetWidth;el.classList.add('fade')},15000);
+setInterval(()=>{const el=$('#quote'),x=quoteNow();if(!el||el.textContent===x)return;el.textContent=x;el.classList.remove('fade');el.offsetWidth;el.classList.add('fade')},2000);
 let byDate=true;
 function album(){const a=D.photos.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||'')||y.t-x.t);
 const body=byDate&&a.length?[...new Set(a.map(p=>p.date))].map(d=>`<h2>${md(d)}</h2>${pics(a.filter(p=>p.date===d))}`).join(''):pics(a);
 show(`<h1>全部照片 ${a.length}</h1><div class="acts"><button class="${byDate?'main':''}" data-a="album:1">按日期</button><button class="${byDate?'':'main'}" data-a="album:0">全部排列</button><button data-a="close">关闭</button></div>${body}`)}
-function home(){const t=now(),open=D.deals.filter(d=>d.stage<5),late=[],today=[];
-open.forEach(d=>{const x=d.stage===2?'':d.dates[d.stage];if(x&&x<=t)(x<t?late:today).push(dealRow(d,S[d.stage]+'，'+x))});
-D.todos.filter(x=>!x.done&&x.date<=t).forEach(x=>(x.date<t?late:today).push(todoRow(x)));
+let more=false;
+const ck=(h,a,on)=>h.replace('class="row',`class="row ck ${on?'done':''}`).replace(/<\/div>$/,`<button class="tick" data-a="tick:${a}" aria-label="完成"><i>${on?'✓':''}</i></button></div>`);
+let doneMore=false,incMore=false;
+const fold=(rows,on,a,empty)=>{const btn=rows.length>2?`<div class="acts"><button data-a="${a}">${on?'收起 ▲':'展开全部 ▼'}</button></div>`:'';return (on?btn:'')+((on?rows:rows.slice(0,2)).join('')||`<p class="sub">${empty}</p>`)+btn};
+const stepper=d=>`<div class="step" style="--c:${C[d.stage]}">${['收样','拍摄','审稿','发布','收款','完成'].map((n,i)=>`<button class="${i<=d.stage?'on':''}" data-a="set:${d.id}:${i}" aria-label="改为${S[i]}"><i></i>${n}</button>`).join('')}</div><small>点小条可修改进度</small>`;
+function home(){const t=now(),open=D.deals.filter(d=>d.stage<5);
+const today=[...open.filter(d=>(d.stage===1||d.stage===3)&&d.dates[d.stage]===t).map(d=>ck(dealRow(d),'deal:'+d.id,d.tick===t+d.stage)),...D.todos.filter(x=>x.date===t).map(x=>ck(todoRow(x),'todo:'+x.id,x.done))];
+const gap=d=>d.stage!==2&&d.dates[d.stage]?Math.abs(Date.parse(d.dates[d.stage])-Date.parse(t)):Infinity;
+const rest=[...open].sort((a,b)=>(gap(a)-gap(b))||0).map(d=>[gap(d),dealRow(d)]).concat(D.todos.filter(x=>!x.done&&x.date<t).map(x=>[Date.parse(t)-Date.parse(x.date),todoRow(x)])).sort((a,b)=>(a[0]-b[0])||0).map(x=>x[1]);
 return `<h1>${new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})}</h1><p class="quote" id="quote">${quoteNow()}</p><h2>今天要做</h2>${today.join('')||'<p class="sub">今天没有安排</p>'}
-${late.length?`<h2 class="bad">已逾期 ${late.length} 项</h2>${late.join('')}`:''}<div class="acts"><button class="main" data-a="deal:">新增商单</button><button data-a="todo:">新增待办</button></div>
+<h2>进度未完成 ${rest.length} 项</h2>${more&&rest.length>2?'<div class="acts"><button data-a="more">收起 ▲</button></div>':''}${(more?rest:rest.slice(0,2)).join('')||'<p class="sub">全部完成了 🎉</p>'}${rest.length>2?`<div class="acts"><button data-a="more">${more?'收起 ▲':'展开全部 ▼'}</button></div>`:''}
+<div class="acts"><button class="main" data-a="deal:">新增商单</button><button data-a="todo:">新增待办</button></div>
 <div class="stats"><div data-a="tab:2">进行中商单<b>${open.length}</b></div><div data-a="stage:2">待审稿/修改<b>${open.filter(d=>d.stage===2).length}</b></div><div data-a="tab:2">未收金额<b>${yuan(sum(open))}</b></div><div data-a="stage:4">待收款商单<b>${open.filter(d=>d.stage===4).length}</b></div></div>
-`}
+
+<h2>进度已完成 ${D.deals.length-open.length} 项</h2>${fold(D.deals.filter(d=>d.stage===5).sort((a,b)=>(b.paid||'').localeCompare(a.paid||'')).map(d=>`<div class="row" style="--c:${C[5]}" data-a="deal:${d.id}"><b>${esc(d.brand)}</b> ${yuan(d.amount)}<small>拍摄日期：${md(d.dates[1])}</small></div>`),doneMore,'done','还没有完成的商单')}`}
 
 const LF=new Intl.DateTimeFormat('en-u-ca-chinese',{month:'numeric',day:'numeric'}),FN={'1-1':'春节','1-15':'元宵','2-2':'龙抬头','5-5':'端午','7-7':'七夕','7-15':'中元','8-15':'中秋','9-9':'重阳','12-8':'腊八','12-23':'小年'};
 const lunar=d=>{const n=Math.round((d-new Date(2027,1,6,12))/864e5);if(n>=0&&n<30)return '1-'+(n+1);const p=Object.fromEntries(LF.formatToParts(d).map(x=>[x.type,x.value]));return p.month+'-'+p.day};
 function fest(y,m,i){const c=y%100;if(m===3&&i===Math.floor(c*.2422+4.81)-Math.floor(c/4))return '清明';if(lunar(new Date(y,m,i+1,12))==='1-1')return '除夕';return FN[lunar(new Date(y,m,i,12))]||''}
-const marks=date=>[...events(date).map(e=>[e.d.brand,C[e.s]]),...D.todos.filter(t=>t.date===date).map(t=>[t.brand||t.note||'待办','#2472b5']),...(D.photos.some(p=>p.date===date)?[['照片','#647479']]:[])];
+const marks=date=>[...D.deals.filter(d=>d.stage===1&&d.dates[1]===date).map(d=>[d.brand,C[1]]),...D.todos.filter(t=>t.date===date).map(t=>[t.brand||t.note||'待办','#d93a34'])];
 function grid(m,big){const first=(new Date(year,m,1).getDay()+6)%7,n=new Date(year,m+1,0).getDate();
 let h='<div class="g">'+[...'一二三四五六日'].map(x=>`<b class="sub">${big?'周':''}${x}</b>`).join('')+'<span></span>'.repeat(first);
 for(let i=1;i<=n;i++){const d=iso(new Date(year,m,i,12)),c=(d===now()?'today ':'')+(big&&d===day?'sel':''),a=marks(d),max=big?2:1,F=fest(year,m,i);
@@ -108,8 +125,8 @@ const got=all.filter(d=>d.stage===5&&(d.paid||'').startsWith(m)),wait=all.filter
 const list=all.filter(d=>filter===''||d.stage==filter).sort((a,b)=>a.stage-b.stage);
 const line=(d,t)=>`<div class="row" style="--c:${C[d.stage]}" data-a="deal:${d.id}"><b>${esc(d.brand)}</b> ${yuan(d.amount)}<small>${t}</small></div>`;
 return `<div class="stats"><div>${m?'当月':'累计'}已收<b>${yuan(sum(got))}</b></div><div>${m?'当月':'全部'}待收<b>${yuan(sum(wait))}</b></div></div>
-<h2>商单 ${list.length}</h2>${list.map(d=>dealRow(d)).join('')||'<p class="sub">没有符合的商单</p>'}
-<h2>收款明细</h2>${got.map(d=>line(d,'已收，'+d.paid)).join('')+wait.map(d=>line(d,d.dates[4]?'待收，预计 '+d.dates[4]:'待收，未定日期')).join('')||'<p class="sub">暂无</p>'}
+${q.trim()||filter!==''?`<h2>搜索结果 ${list.length}</h2>${list.map(d=>dealRow(d)).join('')||'<p class="sub">没有符合的商单</p>'}`:''}
+<h2>收款明细 ${got.length+wait.length} 项</h2>${fold([...got.map(d=>line(d,'已收，'+d.paid)),...wait.map(d=>line(d,d.dates[4]?'待收，预计 '+d.dates[4]:'待收，未定日期'))],incMore,'inc','暂无')}
 `}
 const deals=()=>`<h1>搜索</h1><input id="q" placeholder="搜索品牌" value="${esc(q)}"><div class="acts">${brandsAll().map((b,i)=>`<button class="${b===q?'main':''}" data-a="pick:${i}">${esc(b)}</button>`).join('')}</div><label>商单进度<select id="filter"><option value="">全部</option>${S.map((s,i)=>`<option value="${i}" ${filter===String(i)?'selected':''}>${s}</option>`).join('')}</select></label><label>收款月份（不选为全部）<input type="month" id="money" value="${money||''}"></label><div class="acts"><button class="main" data-a="deal:">新增商单</button></div><div id="list">${brandBody()}</div><h2>数据备份</h2><p class="sub">记录只存在这台手机里，请定期备份。</p><div class="acts bk"><button data-a="export">生成备份</button><label class="btn" style="margin:0;color:inherit">恢复备份<input type="file" id="imp" accept=".json,application/json" hidden></label></div>`;
 
@@ -125,20 +142,20 @@ const md=x=>x?new Date(x+'T12:00').toLocaleDateString('zh-CN',{year:'numeric',mo
 const when=d=>d.stage===2?'':d.stage===5?'收款日：'+md(d.paid):S[d.stage]+'：'+md(d.dates[d.stage]);
 function viewDeal(id){const d=find('deals',id);if(!d)return;
 const info=(n,v,c='')=>`<div class="row" style="--c:${c||'var(--line)'}"><small>${n}</small>${v}</div>`;
-show(`<h1>${esc(d.brand)}</h1>${info('金额',yuan(d.amount))}${info('当前进度',S[d.stage]+bar(d.stage),C[d.stage])}
+show(`<button class="x" data-a="close" aria-label="关闭">×</button><h1>${esc(d.brand)}</h1>${info('金额',yuan(d.amount))}${info('当前进度',S[d.stage]+stepper(d),C[d.stage])}
 <h2>时间安排</h2>${S.slice(0,5).map((s,i)=>i===2?'':info(s,md(d.dates[i]),i===d.stage?C[i]:'')).join('')}${info('实际收款日',md(d.paid))}
-<h2>备注</h2><p>${esc(d.note)||'无'}</p><h2>审稿 / 修改意见</h2><p style="white-space:pre-wrap">${esc(d.rev)||'无'}</p>
+<h2>快递单号</h2><p style="user-select:all">${esc(d.express)||'无'}</p><h2>寄件地址</h2><p style="white-space:pre-wrap">${esc(d.address)||'无'}</p><h2>备注</h2><p>${esc(d.note)||'无'}</p><h2>审稿 / 修改意见</h2><p style="white-space:pre-wrap">${esc(d.rev)||'无'}</p>
 <div class="acts"><button class="main" data-a="edit:${id}">编辑</button><button data-a="close">关闭</button></div>
 <h2>商单照片</h2>${addPics(id)}${pics(D.photos.filter(p=>p.dealId===id))}`);$('#dlg').scrollTop=0}
 let draft=[];
 const draftPics=()=>draft.length?`<div class="pics">${draft.map(p=>`<img src="${url(p)}" data-a="drop:${p.id}" alt="照片">`).join('')}</div><p class="sub">点照片可移除</p>`:'<p class="sub">还没有照片</p>';
 function editDeal(id){if(!id)draft=[];const d=find('deals',id)||{brand:'',amount:'',note:'',rev:'',stage:0,dates:defDate()?{0:defDate()}:{},paid:''};
-show(`<h2>${id?'编辑':'新增'}商单</h2>${field('品牌','brand',d.brand)}${field('金额','amount',d.amount,'number')}${area('备注','note',d.note)}
+show(`<button class="x" data-a="close" aria-label="关闭">×</button><h2>${id?'编辑':'新增'}商单</h2>${field('品牌','brand',d.brand)}${field('金额','amount',d.amount,'number')}${area('备注','note',d.note)}${field('快递单号','express',d.express)}${area('寄件地址','address',d.address)}
 <label>当前进度<select name="stage">${S.map((s,i)=>`<option value="${i}" ${i===d.stage?'selected':''}>${s}</option>`).join('')}</select></label>
 ${S.slice(0,5).map((s,i)=>i===2?'':field(s+'日期','d'+i,d.dates[i]||'','date')).join('')}${field('实际收款日（完成时不填则记为今天）','paid',d.paid,'date')}${area('审稿 / 修改意见','rev',d.rev)}${foot('deals',id)}
 ${id?`<h2>商单照片</h2>${addPics(id)}${pics(D.photos.filter(p=>p.dealId===id))}`:`<h2>商单照片</h2>${addPics('draft')}<div id="draft">${draftPics()}</div>`}`)}
 function editTodo(id){const t=find('todos',id)||{brand:'',amount:'',note:'',date:defDate()||now()};
-show(`<h2>${id?'编辑':'新增'}事项</h2>${field('日期','date',t.date,'date')}${field('品牌','brand',t.brand)}${field('金额','amount',t.amount,'number')}${area('备注','note',t.note)}<label>状态<select name="done"><option value="">未完成</option><option value="1" ${t.done?'selected':''}>已完成</option></select></label>${foot('todos',id)}`)}
+show(`<button class="x" data-a="close" aria-label="关闭">×</button><h2>${id?'编辑':'新增'}事项</h2>${field('日期','date',t.date,'date')}${field('品牌','brand',t.brand)}${field('金额','amount',t.amount,'number')}${area('备注','note',t.note)}<label>状态<select name="done"><option value="">未完成</option><option value="1" ${t.done?'selected':''}>已完成</option></select></label>${foot('todos',id)}`)}
 function editPhoto(id){const p=find('photos',id);show(`<img src="${url(p)}" alt="大图">${field('归到日期','date',p.date,'date')}${field('品牌','brand',p.brand)}<label>关联商单<select name="dealId"><option value="">不关联</option>${D.deals.map(d=>`<option value="${d.id}" ${d.id===p.dealId?'selected':''}>${esc(d.brand)} ${yuan(d.amount)}</option>`).join('')}</select></label>${foot('photos',id)}`)}
 const form=()=>Object.fromEntries([...$('#dlg').querySelectorAll('[name]')].map(e=>[e.name,e.value]));
 const close=()=>$('#dlg').close();
@@ -154,8 +171,14 @@ if(!confirm('恢复会替换手机里现有的全部记录，继续吗？'))retu
 const t=db.transaction(Object.keys(D),'readwrite');for(const k in D){const s=t.objectStore(k);s.clear();j[k].forEach(o=>s.put(o))}await end(t);urls={};await load();render();alert('恢复完成')}catch(e){alert('恢复失败，请确认选的是本应用的备份文件')}}
 
 ['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+let y0=0;
+document.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{const d=$('#dlg'),y=e.touches[0].clientY,dy=y-y0;y0=y;
+if(e.target.closest('nav'))return e.preventDefault();
+if(!d.open||e.target.tagName==='TEXTAREA'&&e.target.scrollHeight>e.target.clientHeight)return;
+if(!d.contains(e.target)||d.scrollHeight<=d.clientHeight||d.scrollTop<=0&&dy>0||d.scrollTop+d.clientHeight>=d.scrollHeight-1&&dy<0)e.preventDefault()},{passive:false});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const [a,v,w]=el.dataset.a.split(':');
-if(a==='tab'){tab=+v;if(tab===1){const t=new Date();year=t.getFullYear();month=t.getMonth();day=now()}if(tab===2)filter='';render();scrollTo(0,0)}
+if(a==='tab'){tab=+v;if(tab===1){const t=new Date();year=t.getFullYear();month=t.getMonth();day=now()}if(tab===2)filter='';render();$('#app').scrollTop=0}
 else if(a==='pick'){const b=brandsAll()[+v];q=q===b?'':b;render()}
 else if(a==='stage'){tab=2;filter=v;render()}
 else if(a==='year'){year+=+v;render()}
@@ -163,8 +186,8 @@ else if(a==='month'){month=v===''?null:+v;day='';render()}
 else if(a==='step'){const d=new Date(year,month+ +v,1);year=d.getFullYear();month=d.getMonth();day='';render()}
 else if(a==='day'){day=v;render()}
 else if(a==='deal')v?viewDeal(v):editDeal(v);else if(a==='edit'){editDeal(v);$('#dlg').scrollTop=0}else if(a==='todo')editTodo(v);else if(a==='photo')editPhoto(v);
-else if(a==='close')close();else if(a==='album'){if(v)byDate=v==='1';album()}else if(a==='drop'){draft=draft.filter(p=>p.id!==v);$('#draft').innerHTML=draftPics()}
-else if(a==='savedeals'){const f=form(),dates={};for(let i=0;i<5;i++)if(f['d'+i])dates[i]=f['d'+i];if(!f.brand.trim())return alert('请填写品牌');const stage=+f.stage;close();save('deals',{id:v||(newId=uid()),brand:f.brand.trim(),amount:+f.amount||0,note:f.note,rev:f.rev,stage,dates,paid:stage===5?f.paid||now():f.paid}).then(async()=>{if(!v)for(const p of draft.splice(0))await save('photos',{...p,t:Date.now(),date:now(),dealId:newId,brand:f.brand.trim()});const n=D.deals.find(x=>x.id===(v||newId));n&&viewDeal(n.id)})}
+else if(a==='close')close();else if(a==='done'){doneMore=!doneMore;render()}else if(a==='inc'){incMore=!incMore;render()}else if(a==='set'){const o=find('deals',v),i=+w;save('deals',{...o,stage:i,paid:i===5?o.paid||now():o.paid}).then(()=>{const top=$('#dlg').scrollTop;viewDeal(v);$('#dlg').scrollTop=top})}else if(a==='more'){more=!more;render()}else if(a==='tick'){const o=find(v==='deal'?'deals':'todos',w),k=now()+o.stage;save(v==='deal'?'deals':'todos',v==='deal'?{...o,tick:o.tick===k?'':k}:{...o,done:o.done?'':'1'})}else if(a==='album'){if(v)byDate=v==='1';album()}else if(a==='drop'){draft=draft.filter(p=>p.id!==v);$('#draft').innerHTML=draftPics()}
+else if(a==='savedeals'){const f=form(),dates={};for(let i=0;i<5;i++)if(f['d'+i])dates[i]=f['d'+i];if(!f.brand.trim())return alert('请填写品牌');const stage=+f.stage;close();save('deals',{...find('deals',v),express:f.express.trim(),address:f.address,id:v||(newId=uid()),brand:f.brand.trim(),amount:+f.amount||0,note:f.note,rev:f.rev,stage,dates,paid:stage===5?f.paid||now():f.paid}).then(async()=>{if(!v)for(const p of draft.splice(0))await save('photos',{...p,t:Date.now(),date:now(),dealId:newId,brand:f.brand.trim()});const n=D.deals.find(x=>x.id===(v||newId));n&&viewDeal(n.id)})}
 else if(a==='savetodos'){const f=form();if(!f.date)return alert('请选择日期');close();save('todos',{...f,id:v||uid()})}
 else if(a==='savephotos'){const f=form();close();save('photos',{...find('photos',v),...f})}
 else if(a==='del'){if(!confirm('确定删除吗？删除后无法撤销。'))return;close();if(v==='deals')for(const p of D.photos.filter(p=>p.dealId===w))await save('photos',{...p,dealId:''});save(v,{id:w},true)}
